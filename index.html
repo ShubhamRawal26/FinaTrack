@@ -1,1 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>StudentFlow Money Manager</title>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a0ca3;
+            --secondary: #f72585;
+            --success: #2ec4b6;
+            --danger: #e63946;
+            --warning: #ff9f1c;
+            --bg: #f3f4f6;
+            --surface: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --nav-height: 70px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        header { background: var(--surface); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); z-index: 20; }
+        .header-profile { display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1rem; background-size: cover; background-position: center; }
+        .user-info h2 { font-size: 0.95rem; font-weight: 600; }
+        .user-info p { font-size: 0.75rem; color: var(--text-muted); }
+        .header-actions i { font-size: 1.2rem; color: var(--text-main); margin-left: 15px; cursor: pointer; position: relative; }
+        .badge { position: absolute; top: -5px; right: -5px; background: var(--danger); color: white; font-size: 0.6rem; padding: 2px 4px; border-radius: 50%; }
+        main { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: calc(var(--nav-height) + 20px); scroll-behavior: smooth; }
+        .view-section { display: none; animation: fadeIn 0.3s ease; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .total-card { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(67, 97, 238, 0.3); margin-bottom: 25px; text-align: center; }
+        .total-card h3 { font-size: 0.9rem; opacity: 0.9; font-weight: 400; margin-bottom: 5px; }
+        .total-card .amount { font-size: 2.5rem; font-weight: 700; }
+        .wallet-stack { display: flex; flex-direction: column; gap: 20px; margin-bottom: 25px; }
+        .wallet-card { background: var(--surface); padding: 20px; border-radius: 16px; box-shadow: var(--shadow); position: relative; overflow: hidden; border-left: 5px solid transparent; }
+        .wallet-card.bank { border-left-color: var(--primary); }
+        .wallet-card.piggy { border-left-color: var(--secondary); }
+        .wallet-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+        .wallet-info i { font-size: 1.5rem; margin-bottom: 5px; color: var(--text-main); }
+        .wallet-info h4 { font-size: 0.9rem; color: var(--text-muted); }
+        .wallet-info .val { font-size: 1.5rem; font-weight: 700; color: var(--text-main); }
+        .card-actions { display: flex; gap: 10px; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 15px; }
+        .mini-btn { flex: 1; padding: 10px; border: none; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity 0.2s; }
+        .mini-btn:active { opacity: 0.7; }
+        .btn-in { background: rgba(46, 196, 182, 0.1); color: var(--success); }
+        .btn-out { background: rgba(230, 57, 70, 0.1); color: var(--danger); }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .section-header h3 { font-size: 1.1rem; font-weight: 600; }
+        .btn-link { color: var(--primary); font-size: 0.85rem; font-weight: 500; text-decoration: none; }
+        .pending-item { background: var(--surface); padding: 15px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border-left: 4px solid var(--warning); }
+        .p-info h4 { font-size: 1rem; font-weight: 600; }
+        .p-info span { font-size: 0.75rem; color: var(--text-muted); display: block; }
+        .p-amount { font-weight: 700; color: var(--warning); font-size: 1.1rem; text-align: right; }
+        .btn-settle { background: var(--surface); border: 1px solid var(--success); color: var(--success); padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; margin-top: 5px; cursor: pointer; }
+        .fab { position: fixed; bottom: calc(var(--nav-height) + 20px); right: 20px; width: 56px; height: 56px; border-radius: 50%; background: var(--warning); color: white; display: none; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 4px 15px rgba(255, 159, 28, 0.4); cursor: pointer; z-index: 50; transition: transform 0.2s; }
+        .fab:active { transform: scale(0.9); }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--surface); height: var(--nav-height); display: flex; justify-content: space-around; align-items: center; border-top: 1px solid var(--border); z-index: 100; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); text-decoration: none; width: 100%; height: 100%; transition: color 0.2s; }
+        .nav-item i { font-size: 1.2rem; margin-bottom: 4px; }
+        .nav-item span { font-size: 0.7rem; font-weight: 500; }
+        .nav-item.active { color: var(--primary); }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 200; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+        .modal-overlay.open { opacity: 1; pointer-events: auto; }
+        .modal-content { background: var(--surface); width: 100%; border-radius: 20px 20px 0 0; padding: 25px; transform: translateY(100%); transition: transform 0.3s; }
+        .modal-overlay.open .modal-content { transform: translateY(0); }
+        .modal-header { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .modal-title { font-size: 1.2rem; font-weight: 700; }
+        .close-modal { background: none; border: none; font-size: 1.5rem; color: var(--text-muted); cursor: pointer; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; font-size: 0.9rem; }
+        .form-control { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 1rem; background: var(--bg); }
+        .btn-full { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: 600; font-size: 1rem; margin-top: 10px; cursor: pointer; }
+        .profile-header { text-align: center; margin-bottom: 30px; }
+        .profile-avatar-large { width: 80px; height: 80px; background: var(--primary); color: white; border-radius: 50%; font-size: 2.5rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; background-size: cover; background-position: center; border: 3px solid var(--surface); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--border); }
+        .setting-info h4 { font-size: 1rem; margin-bottom: 2px; }
+        .setting-info p { font-size: 0.8rem; color: var(--text-muted); }
+        .switch { position: relative; display: inline-block; width: 40px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(16px); }
+    </style>
+</head>
+<body>
 
+    <!-- HEADER -->
+    <header>
+        <div class="header-profile">
+            <div class="avatar" id="headerAvatar">S</div>
+            <div class="user-info">
+                <h2 id="headerName">Student Name</h2>
+                <p id="headerSchool">University</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <i class="fa-regular fa-bell"><span class="badge">0</span></i>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main>
+        <!-- View 1: HOME DASHBOARD -->
+        <section id="view-home" class="view-section active">
+            <div class="total-card">
+                <h3>Total Net Worth (INR)</h3>
+                <div class="amount" id="totalNetWorth">₹0.00</div>
+            </div>
+
+            <div class="section-header"><h3>My Accounts</h3></div>
+
+            <div class="wallet-stack">
+                <div class="wallet-card bank">
+                    <div class="wallet-header">
+                        <div class="wallet-info"><i class="fa-solid fa-building-columns" style="color:var(--primary)"></i><h4>Bank Account</h4><div class="val" id="valBank">₹0.00</div></div>
+                    </div>
+                    <div class="card-actions">
+                        <button class="mini-btn btn-in" onclick="openDirectModal('bank_add')"><i class="fa-solid fa-arrow-down"></i> Deposit</button>
+                        <button class="mini-btn btn-out" onclick="openDirectModal('bank_sub')"><i class="fa-solid fa-arrow-up"></i> Withdraw</button>
+                    </div>
+                </div>
+
+                <div class="wallet-card piggy">
+                    <div class="wallet-header">
+                        <div class="wallet-info"><i class="fa-solid fa-piggy-bank" style="color:var(--secondary)"></i><h4>Piggy Bank</h4><div class="val" id="valPiggy">₹0.00</div></div>
+                    </div>
+                    <div class="card-actions">
+                        <button class="mini-btn btn-in" onclick="openDirectModal('piggy_add')"><i class="fa-solid fa-arrow-down"></i> Deposit</button>
+                        <button class="mini-btn btn-out" onclick="openDirectModal('piggy_sub')"><i class="fa-solid fa-arrow-up"></i> Withdraw</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-header">
+                <h3>Recent Pending</h3>
+                <a href="#" class="btn-link" onclick="switchTab('pending')">View All</a>
+            </div>
+            <div id="recentPendingList"></div>
+        </section>
+
+        <!-- View 2: PENDING MONEY MANAGER -->
+        <section id="view-pending" class="view-section">
+            <div class="section-header">
+                <h3>Outstanding Payments</h3>
+                <span style="font-size:0.8rem; color:var(--text-muted)">Total: <span id="totalPendingVal">₹0.00</span></span>
+            </div>
+            <div id="fullPendingList" style="padding-bottom: 60px;"></div>
+        </section>
+
+        <!-- View 3: PROFILE & SETTINGS -->
+        <section id="view-profile" class="view-section">
+            <div class="profile-header">
+                <div class="profile-avatar-large" id="profileAvatar">S</div>
+                <h2 id="profileNameDisplay">Student Name</h2>
+                <p id="profileSchoolDisplay" style="color:var(--text-muted)">University Name</p>
+                <button onclick="openEditProfile()" style="margin-top:10px; background:none; border:1px solid var(--border); padding:5px 15px; border-radius:20px; font-size:0.8rem;">Edit Profile</button>
+            </div>
+
+            <div class="section-header"><h3>Settings</h3></div>
+            <!-- Click here to enable Notifications -->
+            <div class="setting-item" onclick="enableNotifications()" style="cursor:pointer;">
+                <div class="setting-info"><h4>Enable Notifications</h4><p>Get daily tracking alerts</p></div>
+                <i class="fa-solid fa-bell" style="color:var(--primary)"></i>
+            </div>
+            <div class="setting-item" onclick="resetAppData()" style="cursor:pointer;">
+                <div class="setting-info"><h4 style="color:var(--danger)">Reset All Data</h4><p>Clear all transactions</p></div>
+                <i class="fa-solid fa-chevron-right" style="color:var(--text-muted)"></i>
+            </div>
+        </section>
+    </main>
+
+    <!-- PENDING FAB Overlay -->
+    <div class="fab" id="pendingFab" onclick="openDirectModal('pending')"><i class="fa-solid fa-plus"></i></div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+        <a href="#" class="nav-item active" onclick="switchTab('home')" id="nav-home"><i class="fa-solid fa-house"></i><span>Home</span></a>
+        <a href="#" class="nav-item" onclick="switchTab('pending')" id="nav-pending"><i class="fa-solid fa-clock-rotate-left"></i><span>Pending</span></a>
+        <a href="#" class="nav-item" onclick="switchTab('profile')" id="nav-profile"><i class="fa-solid fa-user"></i><span>Profile</span></a>
+    </nav>
+
+    <!-- MODALS -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header"><div class="modal-title" id="modalTitle">Transaction</div><button class="close-modal" onclick="closeModals()">&times;</button></div>
+            <input type="hidden" id="transactionType">
+            <div id="pendingFields" style="display:none;">
+                <div class="form-group"><label>Who owes you?</label><input type="text" id="pendingName" class="form-control" placeholder="e.g., Rahul"></div>
+                <div class="form-group"><label>Note (Optional)</label><input type="text" id="pendingNote" class="form-control" placeholder="Lunch money"></div>
+            </div>
+            <div class="form-group"><label>Amount (₹)</label><input type="number" id="amountInput" class="form-control" placeholder="0.00" step="1"></div>
+            <button class="btn-full" id="submitBtn" onclick="submitTransaction()">Save</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal-content">
+            <div class="modal-header"><div class="modal-title">Edit Profile</div><button class="close-modal" onclick="closeModals()">&times;</button></div>
+            <div class="form-group"><label>Profile Picture</label><input type="file" id="profileUpload" accept="image/*" class="form-control"></div>
+            <div class="form-group"><label>Your Name</label><input type="text" id="editName" class="form-control"></div>
+            <div class="form-group"><label>University / School</label><input type="text" id="editSchool" class="form-control"></div>
+            <button class="btn-full" onclick="saveProfile()">Update Profile</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="settleModal">
+        <div class="modal-content">
+            <div class="modal-header"><div class="modal-title">Settle Payment</div><button class="close-modal" onclick="closeModals()">&times;</button></div>
+            <p style="margin-bottom:15px; color:var(--text-muted);">Where should this money go?</p>
+            <input type="hidden" id="settleId"><input type="hidden" id="settleAmount">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <button class="btn-full" style="margin-top:0; background:var(--primary)" onclick="confirmSettle('bank')"><i class="fa-solid fa-building-columns"></i> Bank</button>
+                <button class="btn-full" style="margin-top:0; background:var(--secondary)" onclick="confirmSettle('piggy')"><i class="fa-solid fa-wallet"></i> Piggy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIREBASE & LOGIC SCRIPT -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-database.js";
+        import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-messaging.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCAOIDThJkh-RnfZUKzzbbckOHr7gyoycI",
+            authDomain: "formlogin-6ea7a.firebaseapp.com",
+            databaseURL: "https://formlogin-6ea7a-default-rtdb.firebaseio.com",
+            projectId: "formlogin-6ea7a",
+            storageBucket: "formlogin-6ea7a.firebasestorage.app",
+            messagingSenderId: "432466680460",
+            appId: "1:432466680460:web:c72e2629ac3709c122b9a9",
+            measurementId: "G-VPHM1C3RTE"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const messaging = getMessaging(app);
+        const dbRef = ref(db, 'studentApp_data');
+
+        // --- NOTIFICATION PERMISSION ---
+        window.enableNotifications = async function() {
+            try {
+                const permission = await Notification.requestPermission();
+                if (permission === 'granted') {
+                    const token = await getToken(messaging, { 
+                        vapidKey: 'BJW5vzCfPa59QDDzrrw49BHGT-Sf0pXZ4vH8oTzcsk_VlwaHPv_1gL_9zDhSDS3N7LCkvrWQh_SbhYj-dlbKelw' 
+                    });
+                    if (token) {
+                        alert("Notifications Enabled! You will now receive alerts.");
+                    }
+                } else {
+                    alert("Permission denied. Enable notifications in settings.");
+                }
+            } catch (error) {
+                console.error("Token error:", error);
+            }
+        };
+
+        onMessage(messaging, (payload) => {
+            alert(`🔔 ${payload.notification.title}\n${payload.notification.body}`);
+        });
+
+        // --- DATABASE LOGIC ---
+        const defaultState = { user: { name: "Shubham", school: "Developer", avatar: null }, wallets: { bank: 0, piggy: 0 }, pending: [], settings: { notify: true } };
+        let appState = defaultState;
+
+        const els = {
+            totalNet: document.getElementById('totalNetWorth'), valBank: document.getElementById('valBank'), valPiggy: document.getElementById('valPiggy'), totalPending: document.getElementById('totalPendingVal'), pendingListHome: document.getElementById('recentPendingList'), pendingListFull: document.getElementById('fullPendingList'), headerName: document.getElementById('headerName'), headerSchool: document.getElementById('headerSchool'), headerAvatar: document.getElementById('headerAvatar'), profileName: document.getElementById('profileNameDisplay'), profileSchool: document.getElementById('profileSchoolDisplay'), profileAvatar: document.getElementById('profileAvatar'), pendingFab: document.getElementById('pendingFab')
+        };
+
+        onValue(dbRef, (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                appState = data;
+                if (!appState.pending) appState.pending = [];
+                if (!appState.wallets) appState.wallets = { bank: 0, piggy: 0 };
+            } else { appState = defaultState; }
+            renderAll();
+        });
+
+        function saveState() { set(dbRef, appState).catch(e => console.error("Save Error:", e)); }
+        function formatMoney(num) { return '₹' + parseFloat(num).toFixed(2); }
+
+        function renderAll() {
+            els.headerName.textContent = appState.user.name; els.headerSchool.textContent = appState.user.school; els.profileName.textContent = appState.user.name; els.profileSchool.textContent = appState.user.school;
+            if (appState.user.avatar) { els.headerAvatar.textContent = ''; els.headerAvatar.style.backgroundImage = `url(${appState.user.avatar})`; els.profileAvatar.textContent = ''; els.profileAvatar.style.backgroundImage = `url(${appState.user.avatar})`; } 
+            else { const init = appState.user.name.charAt(0).toUpperCase(); els.headerAvatar.style.backgroundImage = 'none'; els.headerAvatar.textContent = init; els.profileAvatar.style.backgroundImage = 'none'; els.profileAvatar.textContent = init; }
+            els.valBank.textContent = formatMoney(appState.wallets.bank); els.valPiggy.textContent = formatMoney(appState.wallets.piggy); els.totalNet.textContent = formatMoney(appState.wallets.bank + appState.wallets.piggy);
+            renderPendingList();
+        }
+
+        function renderPendingList() {
+            const list = appState.pending; let total = 0; let html = '';
+            if (list.length === 0) { html = `<div style="text-align:center; padding: 20px; color: var(--text-muted); font-size:0.9rem;">No pending payments.</div>`; } 
+            else { list.slice().reverse().forEach(item => { total += parseFloat(item.amount); html += `<div class="pending-item"><div class="p-info"><h4>${item.name}</h4><span>${item.note || 'No note'} &bull; ${new Date(item.date).toLocaleDateString()}</span><button class="btn-settle" onclick="openSettleModal(${item.id}, ${item.amount})">Mark as Paid</button></div><div class="p-amount">${formatMoney(item.amount)}</div></div>`; }); }
+            els.pendingListFull.innerHTML = html; els.pendingListHome.innerHTML = list.length > 0 ? html : '<div style="color:#999; font-size:0.8rem; margin-top:10px;">No recent activity.</div>'; els.totalPending.textContent = formatMoney(total);
+        }
+
+        window.switchTab = function(tab) { document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active')); document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active')); document.getElementById(`view-${tab}`).classList.add('active'); document.getElementById(`nav-${tab}`).classList.add('active'); document.querySelector('main').scrollTop = 0; if(tab === 'pending') els.pendingFab.style.display = 'flex'; else els.pendingFab.style.display = 'none'; };
+        window.closeModals = function() { document.querySelectorAll('.modal-overlay').forEach(el => el.classList.remove('open')); };
+        window.openDirectModal = function(type) { const modal = document.getElementById('addModal'); const title = document.getElementById('modalTitle'); const pendingFields = document.getElementById('pendingFields'); const submitBtn = document.getElementById('submitBtn'); const typeInput = document.getElementById('transactionType'); document.getElementById('amountInput').value = ''; document.getElementById('pendingName').value = ''; document.getElementById('pendingNote').value = ''; typeInput.value = type; modal.classList.add('open'); if (type === 'bank_add') { title.textContent = 'Deposit to Bank'; pendingFields.style.display = 'none'; submitBtn.style.background = 'var(--success)'; submitBtn.textContent = 'Deposit'; } else if (type === 'bank_sub') { title.textContent = 'Withdraw from Bank'; pendingFields.style.display = 'none'; submitBtn.style.background = 'var(--danger)'; submitBtn.textContent = 'Withdraw'; } else if (type === 'piggy_add') { title.textContent = 'Deposit to Piggy Bank'; pendingFields.style.display = 'none'; submitBtn.style.background = 'var(--success)'; submitBtn.textContent = 'Deposit'; } else if (type === 'piggy_sub') { title.textContent = 'Withdraw from Piggy Bank'; pendingFields.style.display = 'none'; submitBtn.style.background = 'var(--danger)'; submitBtn.textContent = 'Withdraw'; } else if (type === 'pending') { title.textContent = 'Add Pending Payment'; pendingFields.style.display = 'block'; submitBtn.style.background = 'var(--warning)'; submitBtn.textContent = 'Save'; } };
+        window.submitTransaction = function() { const type = document.getElementById('transactionType').value; const amount = parseFloat(document.getElementById('amountInput').value); if (isNaN(amount) || amount <= 0) { alert("Please enter a valid amount."); return; } if (type === 'bank_add') appState.wallets.bank += amount; if (type === 'bank_sub') appState.wallets.bank -= amount; if (type === 'piggy_add') appState.wallets.piggy += amount; if (type === 'piggy_sub') appState.wallets.piggy -= amount; if (type === 'pending') { const name = document.getElementById('pendingName').value; if (!name) { alert("Enter name."); return; } appState.pending.push({ id: Date.now(), name: name, amount: amount, note: document.getElementById('pendingNote').value, date: new Date().toISOString() }); } saveState(); closeModals(); };
+        window.openEditProfile = function() { document.getElementById('profileModal').classList.add('open'); document.getElementById('editName').value = appState.user.name; document.getElementById('editSchool').value = appState.user.school; };
+        window.saveProfile = function() { const name = document.getElementById('editName').value; const school = document.getElementById('editSchool').value; if(name && school) { appState.user.name = name; appState.user.school = school; saveState(); closeModals(); } };
+        window.resetAppData = function() { if(confirm("Delete all data from Database?")) { set(dbRef, defaultState).then(() => location.reload()); } };
+        window.openSettleModal = function(id, amt) { document.getElementById('settleModal').classList.add('open'); document.getElementById('settleId').value = id; document.getElementById('settleAmount').value = amt; };
+        window.confirmSettle = function(target) { const id = parseInt(document.getElementById('settleId').value); const amt = parseFloat(document.getElementById('settleAmount').value); appState.pending = appState.pending.filter(i => i.id !== id); if (target === 'bank') appState.wallets.bank += amt; if (target === 'piggy') appState.wallets.piggy += amt; saveState(); closeModals(); };
+    </script>
+</body>
+</html>

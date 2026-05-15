@@ -13,7 +13,7 @@
             --primary: #4361ee;
             --primary-dark: #3a0ca3;
             --secondary: #f72585;
-            --phonepe: #5f259f; /* New PhonePe Color */
+            --phonepe: #5f259f;
             --success: #2ec4b6;
             --danger: #e63946;
             --warning: #ff9f1c;
@@ -44,7 +44,7 @@
         .wallet-stack { display: flex; flex-direction: column; gap: 20px; margin-bottom: 25px; }
         .wallet-card { background: var(--surface); padding: 20px; border-radius: 16px; box-shadow: var(--shadow); position: relative; overflow: hidden; border-left: 5px solid transparent; }
         .wallet-card.bank { border-left-color: var(--primary); }
-        .wallet-card.phonepe { border-left-color: var(--phonepe); } /* Added PhonePe Style */
+        .wallet-card.phonepe { border-left-color: var(--phonepe); }
         .wallet-card.piggy { border-left-color: var(--secondary); }
         .wallet-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
         .wallet-info i { font-size: 1.5rem; margin-bottom: 5px; color: var(--text-main); }
@@ -86,12 +86,6 @@
         .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--border); }
         .setting-info h4 { font-size: 1rem; margin-bottom: 2px; }
         .setting-info p { font-size: 0.8rem; color: var(--text-muted); }
-        .switch { position: relative; display: inline-block; width: 40px; height: 24px; }
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
-        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
-        input:checked + .slider { background-color: var(--primary); }
-        input:checked + .slider:before { transform: translateX(16px); }
     </style>
 </head>
 <body>
@@ -229,73 +223,36 @@
         </div>
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
-        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-database.js";
-        import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-messaging.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyCAOIDThJkh-RnfZUKzzbbckOHr7gyoycI",
-            authDomain: "formlogin-6ea7a.firebaseapp.com",
-            databaseURL: "https://formlogin-6ea7a-default-rtdb.firebaseio.com",
-            projectId: "formlogin-6ea7a",
-            storageBucket: "formlogin-6ea7a.firebasestorage.app",
-            messagingSenderId: "432466680460",
-            appId: "1:432466680460:web:c72e2629ac3709c122b9a9",
-            measurementId: "G-VPHM1C3RTE"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
-        const messaging = getMessaging(app);
-        const dbRef = ref(db, 'studentApp_data');
-
-        // --- NOTIFICATION PERMISSION ---
-        window.enableNotifications = async function() {
-            try {
-                const permission = await Notification.requestPermission();
-                if (permission === 'granted') {
-                    const token = await getToken(messaging, { 
-                        vapidKey: 'BJW5vzCfPa59QDDzrrw49BHGT-Sf0pXZ4vH8oTzcsk_VlwaHPv_1gL_9zDhSDS3N7LCkvrWQh_SbhYj-dlbKelw' 
-                    });
-                    if (token) {
-                        alert("Notifications Enabled! You will now receive alerts.");
-                    }
-                } else {
-                    alert("Permission denied. Enable notifications in settings.");
-                }
-            } catch (error) {
-                console.error("Token error:", error);
-            }
-        };
-
-        onMessage(messaging, (payload) => {
-            alert(`🔔 ${payload.notification.title}\n${payload.notification.body}`);
-        });
-
-        // --- DATABASE LOGIC ---
-        // Added PhonePe to default state
-        const defaultState = { user: { name: "Shubham", school: "Developer", avatar: null }, wallets: { bank: 0, piggy: 0, phonepe: 0 }, pending: [], settings: { notify: true } };
-        let appState = defaultState;
-
-        // Added valPhonepe to DOM elements
+    <script>
+        // DOM Elements
         const els = {
             totalNet: document.getElementById('totalNetWorth'), valBank: document.getElementById('valBank'), valPiggy: document.getElementById('valPiggy'), valPhonepe: document.getElementById('valPhonepe'), totalPending: document.getElementById('totalPendingVal'), pendingListHome: document.getElementById('recentPendingList'), pendingListFull: document.getElementById('fullPendingList'), headerName: document.getElementById('headerName'), headerSchool: document.getElementById('headerSchool'), headerAvatar: document.getElementById('headerAvatar'), profileName: document.getElementById('profileNameDisplay'), profileSchool: document.getElementById('profileSchoolDisplay'), profileAvatar: document.getElementById('profileAvatar'), pendingFab: document.getElementById('pendingFab')
         };
 
-        onValue(dbRef, (snapshot) => {
-            const data = snapshot.val();
-            if (data) {
-                appState = data;
+        // Default App State
+        const defaultState = { user: { name: "Shubham", school: "Developer", avatar: null }, wallets: { bank: 0, piggy: 0, phonepe: 0 }, pending: [], settings: { notify: true } };
+        let appState = defaultState;
+
+        // Load Data from Local Storage
+        function loadData() {
+            const savedData = localStorage.getItem('studentApp_data_v2');
+            if (savedData) {
+                appState = JSON.parse(savedData);
                 if (!appState.pending) appState.pending = [];
                 if (!appState.wallets) appState.wallets = { bank: 0, piggy: 0, phonepe: 0 };
-                // Safety check for older users who might not have PhonePe field yet
                 if (appState.wallets.phonepe === undefined) appState.wallets.phonepe = 0;
-            } else { appState = defaultState; }
+            } else { 
+                appState = defaultState; 
+            }
             renderAll();
-        });
+        }
 
-        function saveState() { set(dbRef, appState).catch(e => console.error("Save Error:", e)); }
+        // Save Data to Local Storage & Re-render
+        function saveState() { 
+            localStorage.setItem('studentApp_data_v2', JSON.stringify(appState));
+            renderAll();
+        }
+
         function formatMoney(num) { return '₹' + parseFloat(num).toFixed(2); }
 
         function renderAll() {
@@ -303,7 +260,6 @@
             if (appState.user.avatar) { els.headerAvatar.textContent = ''; els.headerAvatar.style.backgroundImage = `url(${appState.user.avatar})`; els.profileAvatar.textContent = ''; els.profileAvatar.style.backgroundImage = `url(${appState.user.avatar})`; } 
             else { const init = appState.user.name.charAt(0).toUpperCase(); els.headerAvatar.style.backgroundImage = 'none'; els.headerAvatar.textContent = init; els.profileAvatar.style.backgroundImage = 'none'; els.profileAvatar.textContent = init; }
             
-            // Updated wallet display and total net worth logic
             els.valBank.textContent = formatMoney(appState.wallets.bank); 
             els.valPiggy.textContent = formatMoney(appState.wallets.piggy); 
             els.valPhonepe.textContent = formatMoney(appState.wallets.phonepe); 
@@ -327,7 +283,6 @@
             
             if (type === 'bank_add') { title.textContent = 'Deposit to Bank'; pendingFields.style.display = 'none'; submitBtn.style.background = 'var(--success)'; submitBtn.textContent = 'Deposit'; } 
             else if (type === 'bank_sub') { title.textContent = 'Withdraw from Bank'; pendingFields.style.display = 'none'; submitBtn.style.background = 'var(--danger)'; submitBtn.textContent = 'Withdraw'; } 
-            // PhonePe Modal Handlers
             else if (type === 'phonepe_add') { title.textContent = 'Deposit to PhonePe'; pendingFields.style.display = 'none'; submitBtn.style.background = 'var(--success)'; submitBtn.textContent = 'Deposit'; } 
             else if (type === 'phonepe_sub') { title.textContent = 'Withdraw from PhonePe'; pendingFields.style.display = 'none'; submitBtn.style.background = 'var(--danger)'; submitBtn.textContent = 'Withdraw'; } 
             else if (type === 'piggy_add') { title.textContent = 'Deposit to Piggy Bank'; pendingFields.style.display = 'none'; submitBtn.style.background = 'var(--success)'; submitBtn.textContent = 'Deposit'; } 
@@ -341,7 +296,6 @@
             
             if (type === 'bank_add') appState.wallets.bank += amount; 
             if (type === 'bank_sub') appState.wallets.bank -= amount; 
-            // PhonePe submission handlers
             if (type === 'phonepe_add') appState.wallets.phonepe += amount; 
             if (type === 'phonepe_sub') appState.wallets.phonepe -= amount; 
             if (type === 'piggy_add') appState.wallets.piggy += amount; 
@@ -352,8 +306,28 @@
         };
 
         window.openEditProfile = function() { document.getElementById('profileModal').classList.add('open'); document.getElementById('editName').value = appState.user.name; document.getElementById('editSchool').value = appState.user.school; };
-        window.saveProfile = function() { const name = document.getElementById('editName').value; const school = document.getElementById('editSchool').value; if(name && school) { appState.user.name = name; appState.user.school = school; saveState(); closeModals(); } };
-        window.resetAppData = function() { if(confirm("Delete all data from Database?")) { set(dbRef, defaultState).then(() => location.reload()); } };
+        
+        window.saveProfile = function() { 
+            const name = document.getElementById('editName').value; const school = document.getElementById('editSchool').value; 
+            if(name && school) { appState.user.name = name; appState.user.school = school; saveState(); closeModals(); } 
+        };
+        
+        // Settings / Reset
+        window.enableNotifications = async function() {
+            try {
+                const permission = await Notification.requestPermission();
+                if (permission === 'granted') { alert("Notifications Enabled!"); } 
+                else { alert("Permission denied. Enable notifications in settings."); }
+            } catch (error) { console.error("Notification error:", error); }
+        };
+
+        window.resetAppData = function() { 
+            if(confirm("Delete all data from Local Storage?")) { 
+                localStorage.removeItem('studentApp_data_v2'); 
+                location.reload(); 
+            } 
+        };
+
         window.openSettleModal = function(id, amt) { document.getElementById('settleModal').classList.add('open'); document.getElementById('settleId').value = id; document.getElementById('settleAmount').value = amt; };
         
         window.confirmSettle = function(target) { 
@@ -361,10 +335,15 @@
             appState.pending = appState.pending.filter(i => i.id !== id); 
             
             if (target === 'bank') appState.wallets.bank += amt; 
-            if (target === 'phonepe') appState.wallets.phonepe += amt; // Add PhonePe logic
+            if (target === 'phonepe') appState.wallets.phonepe += amt; 
             if (target === 'piggy') appState.wallets.piggy += amt; 
             
             saveState(); closeModals(); 
+        };
+
+        // INITIALIZE APP ON LOAD
+        window.onload = function() {
+            loadData();
         };
     </script>
 </body>
